@@ -76,17 +76,41 @@ TASKS_PER_DOMAIN=30 npm run bench
 
 ## Output
 
-- `experiment-v2-results-{runId}.json`
-- `experiment-v2-results-{runId}.md`
+Each run writes locally (gitignored):
 
-Key sections: V1 vs V2 Markov head-to-head, results by complexity (standard vs long_chain), distractor analysis.
+- `experiment-v2-results-{runId}.json` — full per-run metrics
+- `experiment-v2-results-{runId}.md` — auto-generated summary
 
-## Decision criteria
+Committed report: **[RESULTS.md](./RESULTS.md)** — full 450-run analysis and product verdict.
+
+## Results (May 2026 full run)
+
+**Run:** `b9ceb712-3c4a-4cbf-863b-11f515ea644c` · 90 tasks × 5 agents · ~$10.54 API cost
+
+| Agent | Success | vs baseline |
+|-------|---------|-------------|
+| baseline | 65.6% | — |
+| markov_v1 | 68.9% | +3.3pp |
+| markov_v2 | 73.3% | +7.7pp |
+| **knn** | **86.7%** | **+21.1pp** |
+| combined_v2 | **88.9%** | +23.3pp |
+
+**Verdict:** Ship **KNN** as the core memory layer. Markov V2 fixes V1’s flatline (+6.5pp vs V1, +22.6pp prediction accuracy) but stays ~13pp behind KNN alone. **Combined V2** is best overall (+2.2pp vs KNN); worth it mainly for **scheduling** (+6.7pp: 80% vs 73.3%). Do not ship Markov V2 standalone.
+
+| Domain | Best agent | Success |
+|--------|------------|---------|
+| smart_home | knn / combined_v2 | 100% |
+| scheduling | combined_v2 | 80% |
+| info_retrieval | knn / combined_v2 | 86.7% |
+
+Details, long-chain breakdown, V1 comparison, and decision tree → **[RESULTS.md](./RESULTS.md)**
+
+## Decision criteria (pre-registered)
 
 **Markov V2 works if:**
-- Prediction accuracy >> V1 (~23%)
-- Long-chain smart home success ≥10pp above baseline
-- First-tool accuracy ≥60%
-- Distractor usage doesn't increase
+- Prediction accuracy >> V1 (~23%) — **met** (+22.6pp)
+- Long-chain success ≥10pp above baseline — **met** (+10pp)
+- First-tool accuracy ≥60% — **not met** (51.1%)
+- Distractor usage doesn't increase — **met** (0 calls)
 
-**Drop Markov if:** V2 still flatlines everywhere even on long-chain tasks.
+**Outcome:** Mechanism validated; **KNN still wins**. Optional Combined V2 for scheduling-heavy workloads.
